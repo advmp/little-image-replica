@@ -1,7 +1,9 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation, useRouter } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Menu, X, Zap, MapPin, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, LockKeyhole, Menu, X, Zap, MapPin, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { lockSite } from '@/lib/gate.functions';
 
 const navigation = [
   { label: 'Home', to: '/' }, { label: 'Technology', to: '/technology' },
@@ -11,6 +13,13 @@ const navigation = [
 export function Wordmark() {
   return <span className="wordmark"><Zap className="size-7" strokeWidth={2} aria-hidden="true" /><span>XVolt<span className="text-accent">.</span></span></span>;
 }
+function LockControl({ onLocked, className = '' }: { onLocked?: () => void; className?: string }) {
+  const router = useRouter();
+  const location = useLocation();
+  const lock = useServerFn(lockSite);
+  if (location.pathname === '/unlock') return null;
+  return <Button type="button" variant="ghost" className={className} onClick={async () => { await lock(); onLocked?.(); await router.navigate({ to: '/unlock' }); }}><LockKeyhole />Lock site</Button>;
+}
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return <header className="relative z-20 border-b border-border bg-background">
@@ -19,11 +28,12 @@ export function SiteHeader() {
       <nav className="hidden items-center gap-7 lg:flex" aria-label="Main navigation">
         {navigation.map(item => <Link key={item.to} to={item.to} activeOptions={{ exact: true }} className="nav-link">{item.label}</Link>)}
       </nav>
-      <Button asChild className="hidden lg:inline-flex"><Link to="/partner">Partner With Us <ArrowUpRight /></Link></Button>
+      <div className="hidden items-center gap-1 lg:flex"><LockControl /><Button asChild><Link to="/partner">Partner With Us <ArrowUpRight /></Link></Button></div>
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav id="mobile-navigation" aria-label="Mobile navigation" className="absolute inset-x-0 top-full border-b border-border bg-background px-5 py-4 shadow-sm lg:hidden">
       {[...navigation, { label: 'Partner With Us', to: '/partner' } as const].map(item => <Link key={item.to} to={item.to} activeOptions={{ exact: true }} onClick={() => setOpen(false)} className="block rounded-md px-4 py-3 text-sm text-primary hover:bg-secondary">{item.label}</Link>)}
+      <LockControl onLocked={() => setOpen(false)} className="mt-2 w-full justify-start px-4" />
     </nav>}
   </header>;
 }
